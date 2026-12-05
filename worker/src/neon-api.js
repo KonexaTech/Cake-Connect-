@@ -1,3 +1,4 @@
+import {deliveryProof} from './delivery-proofs.js';
 import {dispatchDelivery,deliveryTracking,deliveryCapabilities} from './delivery-dispatch.js';
 import { verifiedNeonSubject, isNeonAdmin } from "./neon-auth.js";
 import { isOwnerOnlyRoute } from "./role-policy.js";
@@ -22,6 +23,8 @@ export async function neonApi(request,env,withDb){
   const custom=await customCakeApi(request,env,withDb,subject,()=>isNeonAdmin(env,withDb,subject));
   if(custom)return custom;
   if(method==='GET'&&path==='/api/delivery/capabilities')return json(deliveryCapabilities(env));
+  const proofRoute=/^\/api\/(owner\/)?orders\/([a-f0-9-]{36})\/delivery-code$/.exec(path);
+  if(proofRoute&&uuid.test(proofRoute[2]))return method==='POST'?deliveryProof(request,env,withDb,proofRoute[2],subject,proofRoute[1]?'collection':'handover'):json({error:'Method not allowed'},405);
   const deliveryRoute=/^\/api\/(owner\/)?orders\/([a-f0-9-]{36})\/delivery$/.exec(path);
   if(deliveryRoute&&uuid.test(deliveryRoute[2])){if(method==='POST'&&deliveryRoute[1])return dispatchDelivery(env,withDb,deliveryRoute[2],subject);if(method==='GET'&&!deliveryRoute[1])return deliveryTracking(env,withDb,deliveryRoute[2],subject);return json({error:'Method not allowed'},405);}
   if(method==="GET"&&path==="/api/me")return json({subject,admin:await isNeonAdmin(env,withDb,subject)});
