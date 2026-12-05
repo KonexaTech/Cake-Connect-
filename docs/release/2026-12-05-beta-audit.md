@@ -32,3 +32,16 @@ The repository pins a distinct intended Neon endpoint, database neondb and restr
 ## APK availability
 
 Existing historical inspection artifact14919830258 belongs to source13cfc85b0178cf71731125348a76019f443c0e8b / Actions run45391163122. It reports an ordinary Gradle debug build, not approved stable signing or physical acceptance. It expires8 December2026. It must not be presented as the requested private, upgrade-compatible beta APK. No updated approved-signed APK is available from this audit.
+
+## Test evidence on the reconciled repair candidate
+
+- Root check:46 passed,0 failed (isolated SQL/custom-order/dispatch/callback/role/config tests).
+- Worker check:29 passed,0 failed, including the new signed Managed Neon no-audience JWT regression.
+- Focused proxy/private-deploy recovery:9 passed,0 failed.
+- Owner-pinned signing helper:3 passed,0 failed using a disposable local fixture key only. A restricted sandbox run initially returned child-process EPERM; the permitted outside-sandbox rerun passed. This does not prove the owner's actual signing configuration exists.
+- Mobile Chromium browser acceptance:10 passed,0 failed on dedicated Cake test port4187. Auth/API calls are controlled fixtures and the original preview workflow includes simulated data; this is not an authenticated live Cake -> Delivery journey.
+- Frontend and source-bound private QA builds passed. QA output identifies source81d6b00666c0cf146170a1a37202c35510f63c02. Documentation-only follow-up changes do not alter runtime assets; deployment must still rebuild from its final exact reviewed source.
+- Frontend and Worker runtime dependency audits each reported0 vulnerabilities.
+- Live database/auth/commerce/delivery/GPS/verification acceptance:NOT RUN. Physical Android acceptance:NOT RUN.
+
+The final attempted outside-sandbox command to launch a redundant browser rerun and push the repair branch was not executed: automatic approval review failed with an account usage-limit error. This is a review-service failure, not a finding that the action is unsafe. No remote repair branch/PR was created by that rejected attempt; no CI or deployment is claimed for it. Resolve the approval-service limit before retrying the authorized push and draft PR; do not bypass the approval check.
