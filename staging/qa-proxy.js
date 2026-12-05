@@ -37,12 +37,18 @@ async function authProxy(request, url) {
   }
   if (origin) headers.set("origin", origin);
   const target = new URL(AUTH_UPSTREAM + url.pathname.slice("/auth".length) + url.search);
-  const response = await fetch(target, {
-    method: request.method,
-    headers,
-    body: ["GET", "HEAD"].includes(request.method) ? undefined : request.body,
-    redirect: "manual"
-  });
+  let response;
+  try {
+    response = await fetch(target, {
+      method: request.method,
+      headers,
+      body: ["GET", "HEAD"].includes(request.method) ? undefined : request.body,
+      redirect: "manual",
+      signal: AbortSignal.timeout(12000)
+    });
+  } catch {
+    return Response.json({error:"Authentication service temporarily unavailable. Retry when connected."},{status:503,headers:{"cache-control":"no-store"}});
+  }
   const responseHeaders = new Headers(response.headers);
   responseHeaders.delete("set-cookie");
   const cookies = response.headers.getSetCookie?.() ||
@@ -95,12 +101,17 @@ return {
     const headers = new Headers();
     for(const key of ['accept','content-type','authorization']){const value=request.headers.get(key);if(value)headers.set(key,value);}
     const upstream = new URL(url.pathname + url.search, API_UPSTREAM);
-    const response = await env.QA_API.fetch(upstream.href, {
-      method: request.method,
-      headers,
-      body: request.method === "GET" || request.method === "HEAD" ? undefined : request.body,
-      redirect: "manual"
-    });
+    let response;
+    try {
+      response = await env.QA_API.fetch(upstream.href, {
+        method: request.method,
+        headers,
+        body: request.method === "GET" || request.method === "HEAD" ? undefined : request.body,
+        redirect: "manual"
+      });
+    } catch {
+      return Response.json({error:"Private QA API temporarily unavailable. Retry without assuming the previous operation failed."},{status:503,headers:{"cache-control":"no-store"}});
+    }
     const resultHeaders = new Headers(response.headers);
     resultHeaders.delete("set-cookie");
     resultHeaders.set("cache-control", "no-store");

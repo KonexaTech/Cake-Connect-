@@ -2,7 +2,8 @@ import { createAuthClient } from "https://esm.sh/@neon/auth@latest";
 import { parseMenuText, formatMenuText, planMenuChanges } from "./menu-text.mjs";
 import { APP_CONFIG } from "./app-config.js";
 import { installCustomCakeControls } from "./custom-cake-ui.mjs";
-let customCakeControls=null;
+import { installDeliveryControls } from "./delivery-ui.mjs";
+let customCakeControls=null,deliveryControls=null;
 const AUTH_URL=APP_CONFIG.authUrl || "https://unconfigured.invalid/neondb/auth";
 const auth=createAuthClient(AUTH_URL,{fetchOptions:{credentials:"include"}});
 const $=id=>document.getElementById(id), role=document.body.dataset.role;
@@ -20,17 +21,18 @@ function option(select,items,label){select.replaceChildren(new Option("Select","
 async function showIdentity(){
   if($("requestDelivery"))$("requestDelivery").hidden=true;
   customCakeControls?.clear();
+  deliveryControls?.clear();
   showDashboardPanels(false);
   const r=await auth.getSession();
   if(r.error)throw Error(r.error.message);
   if(!r.data?.user){$("identity").textContent="Not signed in";return}
   if(role==="owner"){try{const delivery=await api("/api/delivery/capabilities");if($("requestDelivery"))$("requestDelivery").hidden=!delivery.dispatch_enabled;}catch{}}
-  if(role!=="owner"&&role!=="admin"){showDashboardPanels(true);$("identity").textContent=r.data.user.email;await customCakeControls?.refreshCapabilities();return}
+  if(role!=="owner"&&role!=="admin"){showDashboardPanels(true);$("identity").textContent=r.data.user.email;await customCakeControls?.refreshCapabilities();await deliveryControls?.refreshCapabilities();return}
   try{
     const me=await api("/api/me");
     const allowed=role==="admin"?me.admin===true:me.admin===false;
     showDashboardPanels(allowed);
-    if(allowed)await customCakeControls?.refreshCapabilities();
+    if(allowed){await customCakeControls?.refreshCapabilities();await deliveryControls?.refreshCapabilities();}
     $("identity").textContent=allowed?r.data.user.email:(role==="owner"?"Owner access denied: an administrator account is signed in. Sign out and use a different shop-owner email.":"Administrator access denied: this account is not an approved administrator.");
   }catch(e){
     $("identity").textContent="Unable to verify "+role+" access. Try signing in again.";
@@ -49,10 +51,10 @@ bind("loadShops",async()=>{const data=await api("/api/shops","GET",null,true);op
 $("shop").onchange=safe(async()=>{const id=$("shop").value;if(!id)return;const data=await api("/api/shops/"+encodeURIComponent(id)+"/menu","GET",null,true);menu=data.items;option($("item"),menu,x=>x.name+" — R"+(x.price_cents/100).toFixed(2));cart=[];requestId=null;$("cart").textContent="Cart empty";out(data.items.length+" menu items")});
 bind("addCart",async()=>{const item=menu.find(x=>x.id===$("item").value),quantity=Number($("quantity").value);if(!item||!Number.isInteger(quantity)||quantity<1||quantity>50)throw Error("Select a menu item and quantity");const current=cart.find(x=>x.itemId===item.id);if(current){if(current.quantity+quantity>50)throw Error("Maximum 50 per item");current.quantity+=quantity}else cart.push({itemId:item.id,quantity});requestId=null;$("cart").textContent=cart.map(x=>{const m=menu.find(i=>i.id===x.itemId);return m.name+" × "+x.quantity}).join(", ");out("Added to cart")});
 bind("clearCart",async()=>{cart=[];requestId=null;$("cart").textContent="Cart empty";out("Cart cleared")});
-$("checkout").onsubmit=e=>{e.preventDefault();safe(async()=>{if(!requestId)requestId=crypto.randomUUID();const data=await api("/api/orders","POST",{requestId,shopId:$("shop").value,items:cart.length?cart:[{itemId:$("item").value,quantity:Number($("quantity").value)}],customerName:$("customerName").value,customerPhone:$("customerPhone").value,area:$("area").value,fulfillmentType:$("fulfillment").value,deliveryAddress:$("address").value});requestId=null;cart=[];$("cart").textContent="Cart empty";$("orderId").value=data.order.id;out(data)})()};
+$("checkout").onsubmit=e=>{e.preventDefault();safe(async()=>{if(!requestId)requestId=crypto.randomUUID();const data=await api("/api/orders","POST",{requestId,shopId:$("shop").value,items:cart.length?cart:[{itemId:$("item").value,quantity:Number($("quantity").value)}],customerName:$("customerName").value,customerPhone:$("customerPhone").value,area:$("area").value,fulfillmentType:$("fulfillment").value,deliveryAddress:$("address").value});requestId=null;cart=[];$("cart").textContent="Cart empty";$("orderId").value=data.order.id;$("orderId").dispatchEvent(new Event("input",{bubbles:true}));out(data)})()};
 bind("requestDelivery",async()=>out(await api("/api/owner/orders/"+encodeURIComponent(required("orderId","Order ID"))+"/delivery","POST",{})));
 bind("myOrders",async()=>out(await api("/api/orders/mine")));
-bind("track",async()=>{const path="/api/orders/"+encodeURIComponent($("orderId").value);const result=await api(path);let capability;try{capability=await api("/api/delivery/capabilities");}catch{}if(capability?.dispatch_enabled)result.delivery=(await api(path+"/delivery")).delivery;out(result)});
+bind("track",async()=>{const id=$("orderId").value.trim(),revision=deliveryControls.revision(),path="/api/orders/"+encodeURIComponent(id);const result=await api(path);let capability;try{capability=await api("/api/delivery/capabilities");}catch{}if(capability?.dispatch_enabled)result.delivery=(await api(path+"/delivery")).delivery;if(!deliveryControls.current(revision,id))return;if(result.delivery){deliveryControls.showTracking(result.delivery,id,revision);const {courier_location,...summary}=result.delivery;result.delivery=summary;}out(result)});
 bind("items",async()=>out(await api("/api/orders/"+encodeURIComponent($("orderId").value)+"/items")));
 bind("timeline",async()=>out(await api("/api/orders/"+encodeURIComponent($("orderId").value)+"/history")));
 }
@@ -113,8 +115,9 @@ bind("notifications",async()=>out(await api("/api/notifications")));
 bind("markRead",async()=>out(await api("/api/notifications/"+encodeURIComponent(required("notificationId","Notification ID"))+"/read","PATCH")));
 async function pollNotifications(){if(document.visibilityState!=="visible"||(role==="owner"||role==="admin")&&!dashboardAccess)return;try{const r=await api("/api/notifications");const unread=r.notifications.filter(n=>!n.read_at).length;$("unread").textContent=unread?unread+" unread notifications":"No unread notifications"}catch{$("unread").textContent="Sign in to see notifications"}}
 customCakeControls=installCustomCakeControls({api,role});
-for(const id of ['signout','signup'])$(id)?.addEventListener('click',()=>customCakeControls.clear());
-$('signin')?.addEventListener('submit',()=>customCakeControls.clear());
+deliveryControls=installDeliveryControls({api,role});
+for(const id of ['signout','signup'])$(id)?.addEventListener('click',()=>{customCakeControls.clear();deliveryControls.clear();$('result').textContent='Checking account…';});
+$('signin')?.addEventListener('submit',()=>{customCakeControls.clear();deliveryControls.clear();$('result').textContent='Checking account…';});
 showIdentity().then(pollNotifications).catch(()=>{});
 setInterval(pollNotifications,20000);
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")pollNotifications()});
