@@ -20,6 +20,14 @@ jobs:
       - run: npm run check
       - run: npm run build
       - run: npm --prefix worker run check
+      - name: Install Chromium for mobile regression
+        run: npx playwright install --with-deps chromium
+      - name: Run mobile browser acceptance
+        run: npm run test:e2e
+      - name: Audit frontend runtime dependencies
+        run: npm audit --omit=dev --audit-level=high
+      - name: Audit Worker runtime dependencies
+        run: npm --prefix worker audit --omit=dev --audit-level=high
       - name: Build separate source-bound QA frontend
         run: npm run build:qa
       - uses: actions/upload-artifact@v4

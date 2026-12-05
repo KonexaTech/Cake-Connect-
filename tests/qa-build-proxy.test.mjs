@@ -79,3 +79,29 @@ test('missing private service binding fails closed without public HTTP fallback'
  test('mutations cannot reach an unmatched staging API',async()=>{for(const health of [{ok:true,backend:'neon',authConfigured:true,sourceCommit:'b'.repeat(40)},{ok:false,sourceCommit}]){let calls=0;await mockedFetch(async()=>{calls++;return Response.json(health)},async()=>{const r=await worker.fetch(new Request(target.siteOrigin+'/api/orders',{method:'POST',headers:{'content-type':'application/json'},body:'{}'}),bound);assert.equal(r.status,503);assert.equal(calls,1);});}
  const paths=[];await mockedFetch(async(input,opts)=>{paths.push(String(input));return Response.json(paths.length===1?{ok:true,backend:'neon',authConfigured:true,sourceCommit}:{ok:true});},async()=>{assert.equal((await worker.fetch(new Request(target.siteOrigin+'/api/orders',{method:'POST',headers:{'content-type':'application/json'},body:'{}'}),bound)).status,200);assert.deepEqual(paths,[target.apiUrl+'/api/health',target.apiUrl+'/api/orders']);});
  });
+
+
+test('Auth and private API transport interruptions return retryable no-store errors without leaking credentials or claiming a mutation outcome',async()=>{
+ const secret='fixture-private-credential-and-host';
+ await mockedFetch(async(input,options)=>{
+   assert.ok(options.signal instanceof AbortSignal,'Auth requests have a bounded timeout');
+   throw Error(secret);
+ },async()=>{
+   const response=await worker.fetch(new Request(target.siteOrigin+'/auth/token'),{});
+   assert.equal(response.status,503);assert.equal(response.headers.get('cache-control'),'no-store');
+   assert(!JSON.stringify(await response.json()).includes(secret));
+ });
+ let attempts=0;
+ const unavailable={QA_API:{fetch:async(input)=>{
+   attempts++;
+   if(String(input).endsWith('/api/health'))return Response.json({ok:true,backend:'neon',authConfigured:true,sourceCommit});
+   throw Error(secret);
+ }}};
+ for(const method of ['GET','POST']){
+   const response=await worker.fetch(new Request(target.siteOrigin+'/api/orders',{method,...(method==='POST'?{body:'{}'}:{})}),unavailable);
+   assert.equal(response.status,503);assert.equal(response.headers.get('cache-control'),'no-store');
+   const payload=await response.json();assert(!JSON.stringify(payload).includes(secret));
+   assert.match(payload.error,/without assuming/);
+ }
+ assert.equal(attempts,3,'A failed mutation is not silently retried by the proxy');
+});
