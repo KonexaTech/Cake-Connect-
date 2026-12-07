@@ -69,7 +69,7 @@ export async function eligibleDeliverySnapshot(env,withDb,orderId,now=Date.now()
   try {
     const row = await withDb(env, async db => (await db.query(
       `SELECT o.id,o.customer_subject,s.owner_subject,o.fulfillment_type,o.status,
-        o.delivery_cents,s.approved,
+        o.delivery_cents,s.approved,s.name AS shop_name,
         q.pickup_lat,q.pickup_lon,q.dropoff_lat,q.dropoff_lon,
         q.route_distance_m,q.weight_grams,q.currency,q.fee_cents,q.payout_cents,
         q.payment_verified,q.cash_on_delivery_approved,q.dispatch_ready,
@@ -92,7 +92,8 @@ export async function eligibleDeliverySnapshot(env,withDb,orderId,now=Date.now()
       dropoff_lat: row.dropoff_lat, dropoff_lon: row.dropoff_lon,
       route_distance_m: row.route_distance_m, weight_grams: row.weight_grams,
       required_vehicle: vehicle, fee_cents: row.fee_cents,
-      payout_cents: row.payout_cents
+      payout_cents: row.payout_cents,
+      ...(typeof row.shop_name==='string'&&row.shop_name.trim()&&row.shop_name.length<=160&&!/[\u0000-\u001f\u007f]/.test(row.shop_name)?{shop_name:row.shop_name.trim()}:{})
     } });
   } catch {
     // Schema missing, RLS denies access, database is offline, or invalid config:

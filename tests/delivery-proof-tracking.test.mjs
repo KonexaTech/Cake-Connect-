@@ -75,7 +75,7 @@ test('Cake car proof adapter uses existing SQL participants, pinned dispatch and
   let calls=0;t.mock.method(globalThis,'fetch',async(url,options)=>{
    calls++;signed(options,'/v1/delivery/source-verification','konexa-delivery-proof-v1',{version:1,source_order_id:id,purpose:'collection'});
    const snapshot=await eligibleDeliverySnapshot({...env,NEON_AUTH_URL:'https://cake-auth.example.test/neondb/auth'},withDb,id);assert.equal(snapshot.status,200);
-   const data=(await snapshot.json()).delivery;assert.equal(data.required_vehicle,'car');assert.equal(data.source_app,'cake');assert.equal(data.shop_subject,'cake:https://cake-auth.example.test:owner');assert.equal(data.customer_subject,'cake:https://cake-auth.example.test:buyer');assert.equal(data.weight_grams,1000);assert.equal(data.fee_cents,20);assert.equal(data.payout_cents,10);
+   const data=(await snapshot.json()).delivery;assert.equal(data.required_vehicle,'car');assert.equal(data.source_app,'cake');assert.equal(data.shop_subject,'cake:https://cake-auth.example.test:owner');assert.equal(data.customer_subject,'cake:https://cake-auth.example.test:buyer');assert.equal(data.shop_name,'TEST bakery');assert.equal(Object.hasOwn(data,'pickup_address'),false);assert.equal(data.weight_grams,1000);assert.equal(data.fee_cents,20);assert.equal(data.payout_cents,10);
    return Response.json({pin:'000123',purpose:'collection',expires_in:900});
   });
   assert.equal((await deliveryProof(request(),env,withDb,id,'buyer','collection')).status,404);assert.equal(calls,0);
@@ -84,4 +84,15 @@ test('Cake car proof adapter uses existing SQL participants, pinned dispatch and
   assert.equal((await db.query('SELECT count(*)::int n FROM cc_delivery_dispatches')).rows[0].n,1);
   await assert.rejects(db.query('UPDATE cc_delivery_quotes SET fee_cents=21 WHERE order_id=$1',[id]),/immutable/);
  }finally{await db.close();}
+});
+
+
+test('Cake outgoing private binding stays pinned to Delivery origin and never falls back to public HTTP or borrows Access credentials',async t=>{
+ let boundCalls=0,publicCalls=0;t.mock.method(globalThis,'fetch',async()=>{publicCalls++;throw Error('Public fallback forbidden');});
+ const bound={...env,DELIVERY_CF_ACCESS_CLIENT_ID:undefined,DELIVERY_CF_ACCESS_CLIENT_SECRET:undefined,DELIVERY_ACCESS_EXPIRES_AT:undefined,DELIVERY_API:{fetch:async request=>{
+  boundCalls++;assert.equal(request.url,env.DELIVERY_SERVICE_URL+'/v1/delivery/source-tracking');assert.equal(request.headers.get('cf-access-client-id'),null);assert.equal(request.headers.get('cf-access-client-secret'),null);assert.equal(request.headers.get('x-konexa-source'),'cake');assert.deepEqual(await request.json(),{version:1,source_order_id:id});return Response.json({location:null});
+ }}};
+ assert.equal(privateAccessReady(bound),true);
+ assert.equal((await deliveryRequest(bound,'/v1/delivery/source-tracking','konexa-delivery-tracking-v1',{version:1,source_order_id:id})).status,200);assert.equal(boundCalls,1);assert.equal(publicCalls,0);
+ await assert.rejects(deliveryRequest({...bound,DELIVERY_SERVICE_URL:'https://other.example'},'/v1/delivery/source-tracking','konexa-delivery-tracking-v1',{version:1,source_order_id:id}),/Private delivery access|binding origin/);assert.equal(boundCalls,1);assert.equal(publicCalls,0);
 });
