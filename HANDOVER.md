@@ -32,3 +32,5 @@ Fixed concurrent checkout submissions and preserved the idempotency key on a fai
 ## Verified sprint outcomes
 
 The [read-only QA probe](https://github.com/KonexaTech/Cake-Connect-/actions/runs/49302906323) rejected the existing NEON_DATABASE_URL before attempting network or checking the Cloudflare token. Confirm PostgreSQL URL format, the exact isolated `EXPECTED_NEON_HOST` from worker/wrangler.jsonc (direct or matching pooler) and the existing `cc_worker` role for database `neondb`. The repository owner must compare these in the approved store and correct only the mismatched repository binding. Use the private owner-build guard and existing private-qa signing settings once staging connectivity passes.
+
+[Cake checkout and Android wrapper PR](https://github.com/KonexaTech/Cake-Connect-/pull/21) passed three GitHub checks and merged as e753e4a564fad55a5d68d1d6f78fc3dd58d14879 into the existing repair ref repair/cake-beta-reliability-20261205. This is the new reviewed code ref for the two repairs. The separate handover retains the Worker patch and credential diagnostic evidence. The hosted QA credentials and private signed build remain blocked.
