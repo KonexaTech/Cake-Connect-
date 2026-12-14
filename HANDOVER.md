@@ -28,3 +28,7 @@ Inspect managed cloud connectivity and credential metadata again if settings cha
 Fixed concurrent checkout submissions and preserved the idempotency key on a failed confirmation. The regression reproduced the enabled submit control before the fix, then passed with all 14 browser cases, the root checks and a build. The read-only credential job now emits safe annotations. The existing private Android guard is unchanged.
 
 [UI control inventory](UI-CONTROLS.tsv) lists source declarations and bindings, with file and line references. It includes legacy markup and dynamic control factories. Counts are source entries, not executed actions. Use the existing browser suites and controlled device checks for runtime role coverage.
+
+## Verified sprint outcomes
+
+The [read-only QA probe](https://github.com/KonexaTech/Cake-Connect-/actions/runs/49302906323) rejected the existing NEON_DATABASE_URL before attempting network or checking the Cloudflare token. Confirm PostgreSQL URL format, the exact isolated `EXPECTED_NEON_HOST` from worker/wrangler.jsonc (direct or matching pooler) and the existing `cc_worker` role for database `neondb`. The repository owner must compare these in the approved store and correct only the mismatched repository binding. Use the private owner-build guard and existing private-qa signing settings once staging connectivity passes.
