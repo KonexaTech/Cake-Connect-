@@ -30,8 +30,8 @@ neon-admin.html	1	markup:input	verificationCode
 neon-app.js	46	binding:onclick	-
 neon-app.js	47	binding:onclick	-
 neon-app.js	48	binding:onclick	-
-neon-app.js	51	binding:onchange	-
-neon-app.js	57	binding:onsubmit	-
+neon-app.js	65	binding:onchange	-
+neon-app.js	89	binding:onsubmit	-
 neon-customer.html	1	markup:a	-
 neon-customer.html	1	markup:a	-
 neon-customer.html	1	markup:a	-
@@ -197,7 +197,7 @@ src/main.js	249	markup:button	set-status
 src/main.js	269	markup:button	review
 src/main.js	271	markup:button	review
 src/main.js	296	markup:button	close
-src/main.js	305	markup:button	view
+src/main.js	315	markup:button	view
 worker/src/index.js	58	markup:button	-
 worker/src/index.js	58	markup:form	f
 worker/src/index.js	58	markup:input	email

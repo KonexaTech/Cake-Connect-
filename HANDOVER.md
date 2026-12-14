@@ -34,3 +34,15 @@ Fixed concurrent checkout submissions and preserved the idempotency key on a fai
 The [read-only QA probe](https://github.com/KonexaTech/Cake-Connect-/actions/runs/49302906323) rejected the existing NEON_DATABASE_URL before attempting network or checking the Cloudflare token. Confirm PostgreSQL URL format, the exact isolated `EXPECTED_NEON_HOST` from worker/wrangler.jsonc (direct or matching pooler) and the existing `cc_worker` role for database `neondb`. The repository owner must compare these in the approved store and correct only the mismatched repository binding. Use the private owner-build guard and existing private-qa signing settings once staging connectivity passes.
 
 [Cake checkout and Android wrapper PR](https://github.com/KonexaTech/Cake-Connect-/pull/21) passed three GitHub checks and merged as e753e4a564fad55a5d68d1d6f78fc3dd58d14879 into the existing repair ref repair/cake-beta-reliability-20261205. This is the new reviewed code ref for the two repairs. The separate handover retains the Worker patch and credential diagnostic evidence. The hosted QA credentials and private signed build remain blocked.
+
+## Professional application sprint
+
+- **Before.** A slow earlier menu could replace the latest shop selection. Keyboard entry to the preview popup kept focus outside the dialog.
+- **After.** The customer screen clears stale menu and cart state, ignores superseded requests and shows loading/empty feedback. Preview dialogs move focus inside, contain Tab, and return focus to the invoker on close.
+- **Verified locally.** Both defects reproduced before repair. Build, 60 root checks, 30 Worker checks and 16 Chromium cases at each of 390px and 1280px passed, including the new menu and dialog regressions and the prior checkout retry repair. These checks use mocks or disposable fixtures and do not establish hosted acceptance.
+- **Configuration still required.** The hosted probe requires this app’s exact isolated QA Neon URL and cc_worker role. Owner-signed output still requires the eligible private deployment and signing lane.
+- **Branding.** [Asset inventory and standards](BRANDING.md) identifies the currently shipped assets with SHA-256. The approved inline board is visually available, but its image bytes are needed before cropping and repackaging. Current artwork and signing identities were preserved.
+- **Functionality register.** [Source controls with action-level evidence](UI-VERIFICATION.tsv) starts from the prior source inventory and records unexercised declarations explicitly. The final hosted and physical suites remain open.
+- **Dependency audit.** Fresh npm audit reports found zero vulnerabilities across this repository’s root, Worker and Android wrapper lockfiles that are present.
+
+Before promoting this handover branch, review the intended deployment ref, rerun the protected acceptance workflow once its configuration is correct and compare the installed APK's signer and version with the new candidate. Use the existing [five-app physical device checklist](https://github.com/KonexaTech/Konexa-Delivery/blob/a2256ca7f9d8728b86f6705b12e39a3d999c13a9/PHYSICAL-DEVICE-TESTING.md).

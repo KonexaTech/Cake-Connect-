@@ -47,8 +47,40 @@ $("signup").onclick=safe(async()=>{const email=required("email","Email");require
 $("signout").onclick=safe(async()=>{await auth.signOut();await showIdentity();out("Signed out")});
 function bind(id,fn){const el=$(id);if(el)el.onclick=safe(fn)}
 if(role==="customer"){
-bind("loadShops",async()=>{const data=await api("/api/shops","GET",null,true);option($("shop"),data.shops,x=>x.name+" — "+x.area);out(data.shops.length+" approved shops")});
-$("shop").onchange=safe(async()=>{const id=$("shop").value;if(!id)return;const data=await api("/api/shops/"+encodeURIComponent(id)+"/menu","GET",null,true);menu=data.items;option($("item"),menu,x=>x.name+" — R"+(x.price_cents/100).toFixed(2));cart=[];requestId=null;$("cart").textContent="Cart empty";out(data.items.length+" menu items")});
+let menuRevision = 0;
+function clearShopMenu() {
+  menuRevision++;
+  menu = [];
+  cart = [];
+  requestId = null;
+  option($("item"), [], item => item.name);
+  $("cart").textContent = "Cart empty";
+}
+bind("loadShops", async () => {
+  const data = await api("/api/shops", "GET", null, true);
+  option($("shop"), data.shops, shop => shop.name + " — " + shop.area);
+  clearShopMenu();
+  out(data.shops.length + " approved shops");
+});
+$("shop").onchange = safe(async () => {
+  const id = $("shop").value;
+  clearShopMenu();
+  if (!id) {
+    out("Choose a shop to see its menu.");
+    return;
+  }
+  const revision = menuRevision;
+  out("Loading menu…");
+  try {
+    const data = await api("/api/shops/" + encodeURIComponent(id) + "/menu", "GET", null, true);
+    if (revision !== menuRevision) return;
+    menu = data.items;
+    option($("item"), menu, item => item.name + " — R" + (item.price_cents / 100).toFixed(2));
+    out(menu.length ? menu.length + " menu items" : "No menu items are available.");
+  } catch (error) {
+    if (revision === menuRevision) throw error;
+  }
+});
 bind("addCart",async()=>{const item=menu.find(x=>x.id===$("item").value),quantity=Number($("quantity").value);if(!item||!Number.isInteger(quantity)||quantity<1||quantity>50)throw Error("Select a menu item and quantity");const current=cart.find(x=>x.itemId===item.id);if(current){if(current.quantity+quantity>50)throw Error("Maximum 50 per item");current.quantity+=quantity}else cart.push({itemId:item.id,quantity});requestId=null;$("cart").textContent=cart.map(x=>{const m=menu.find(i=>i.id===x.itemId);return m.name+" × "+x.quantity}).join(", ");out("Added to cart")});
 bind("clearCart",async()=>{cart=[];requestId=null;$("cart").textContent="Cart empty";out("Cart cleared")});
 const checkout = $("checkout");

@@ -296,7 +296,17 @@ function modalContent() {
     "</h2><button class='close-button' type='button' data-action='close' aria-label='Close dialog'>✕</button></div>" +
     content + "</section></div>";
 }
+let renderedModal = '';
+let returnFocusTo = null;
+
 function render() {
+  if (state.modal && !renderedModal) {
+    const trigger = document.activeElement;
+    const attributes = trigger?.getAttributeNames().filter(name => name === 'id' || name.startsWith('data-')) ?? [];
+    returnFocusTo = app.contains(trigger) && attributes.length
+      ? attributes.map(name => [name, trigger.getAttribute(name)])
+      : null;
+  }
   const screens = {
     welcome: renderWelcome, browse: renderBrowse, shop: renderShop,
     checkout: renderCheckout, track: renderTrack, owner: renderOwner, admin: renderAdmin
@@ -312,6 +322,19 @@ function render() {
     "</main><footer><strong>" + safe(config.title) +
     "</strong> · GitHub frontend preview · Backend integration pending · No real orders</footer>" +
     (state.modal ? modalContent() : '');
+  const dialog = app.querySelector('[role="dialog"]');
+  if (dialog) {
+    for (const element of app.children) {
+      if (!element.contains(dialog)) element.inert = true;
+    }
+    dialog.querySelector('[data-action="close"]').focus();
+  } else if (renderedModal && returnFocusTo) {
+    [...app.querySelectorAll('button, a[href], [tabindex]')]
+      .find(element => returnFocusTo.every(([name, value]) => element.getAttribute(name) === value))
+      ?.focus();
+    returnFocusTo = null;
+  }
+  renderedModal = state.modal;
   state.message = '';
 }
 function notify(audience, title, message, shopId = '') {
@@ -472,6 +495,22 @@ app.addEventListener('submit', event => {
   }
 });
 document.addEventListener('keydown', event => {
-  if (event.key === 'Escape' && state.modal) { state.modal = ''; render(); }
+  if (!state.modal) return;
+  if (event.key === 'Escape') {
+    event.preventDefault();
+    state.modal = '';
+    render();
+    return;
+  }
+  if (event.key !== 'Tab') return;
+  const dialog = app.querySelector('[role="dialog"]');
+  const controls = [...dialog.querySelectorAll('button, input, select, textarea, a[href], [tabindex]')]
+    .filter(element => !element.disabled && element.tabIndex >= 0 && element.getClientRects().length);
+  const first = controls[0];
+  const last = controls[controls.length - 1];
+  if (!dialog.contains(document.activeElement) || document.activeElement === (event.shiftKey ? first : last)) {
+    event.preventDefault();
+    (event.shiftKey ? last : first)?.focus();
+  }
 });
 render();
