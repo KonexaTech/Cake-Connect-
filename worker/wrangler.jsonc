@@ -14,8 +14,12 @@
     "ALLOWED_ORIGIN": "https://siboniisozulu-alt.github.io",
     "ALLOWED_ORIGINS": "https://siboniisozulu-alt.github.io,https://cake-connect-neon-staging.pages.dev",
     "CUSTOM_CAKES_ENABLED": "false",
+    "DELIVERY_SERVICE_URL": "https://konexa-delivery-private-staging.pages.dev",
+    "EXPECTED_DELIVERY_NEON_ROLE": "cc_delivery_bridge",
     "DELIVERY_CALLBACKS_ENABLED": "false",
     "DELIVERY_DISPATCH_ENABLED": "false",
+    "DELIVERY_SOURCE_PROOFS_ENABLED": "false",
+    "DELIVERY_SOURCE_TRACKING_ENABLED": "false",
     "DELIVERY_SOURCE_LOOKUP_ENABLED": "false",
     "EXPECTED_NEON_ROLE": "cc_worker"
   },

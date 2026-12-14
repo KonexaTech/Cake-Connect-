@@ -89,3 +89,12 @@ test("cake lookup fails closed when quote schema/DB access unavailable", async (
   assert.equal(body.error, "delivery_lookup_unavailable");
   assert(!JSON.stringify(body).includes("private database secret"));
 });
+
+test("cake lookup includes bounded shop names and excludes control characters", async () => {
+  const named = await call({ ...valid(), shop_name: "  Zulu Cakes  " });
+  assert.equal(named.body.delivery.shop_name, "Zulu Cakes");
+  for (const shop_name of ["bad\nname", "bad\u0000name", "x".repeat(161), "   "]) {
+    const result = await call({ ...valid(), shop_name });
+    assert.equal("shop_name" in result.body.delivery, false);
+  }
+});

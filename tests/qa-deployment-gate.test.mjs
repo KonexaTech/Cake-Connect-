@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {assertNeonConnectionTarget} from '../worker/src/neon-host.js';
+import {databaseTarget} from '../worker/src/database-target.js';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const config=JSON.parse(read('worker/wrangler.jsonc'));
 test('private release candidate cannot be automatically deployed or expose alternate routes',()=>{
@@ -17,7 +18,11 @@ test('runtime connection guard refuses owner and unrelated branches before conne
  assert.equal(assertNeonConnectionTarget('postgresql://'+role+':fixture@'+host+'/neondb',host,role),true);
  assert.throws(()=>assertNeonConnectionTarget('postgresql://neondb_owner:fixture@'+host+'/neondb',host,role));
  assert.throws(()=>assertNeonConnectionTarget('postgresql://'+role+':fixture@other.example/neondb',host,role));
- const source=read('worker/src/index.js');assert.match(source,/assertNeonConnectionTarget\(connectionString, env.EXPECTED_NEON_HOST, env.EXPECTED_NEON_ROLE\)/);
+ const env={...config.vars,DATABASE_URL:'postgresql://'+role+':fixture@'+host+'/neondb'};
+ assert.equal(databaseTarget(env),env.DATABASE_URL);
+ for(const DATABASE_URL of ['postgresql://neondb_owner:fixture@'+host+'/neondb','postgresql://'+role+':fixture@other.example/neondb','postgresql://'+role+':fixture@'+host+'/otherdb'])assert.throws(()=>databaseTarget({...env,DATABASE_URL}));
+ // The shared selector must validate before pg.Client can open a connection.
+ const source=read('worker/src/index.js');assert.match(source,/const connectionString = databaseTarget\(env,bridge\);\s*const client = new Client/);
 });
 test('credential probe is manual and read-only with no deployment commands',()=>{
  const probe=read('.github/workflows/qa-role-connectivity.yml');assert.match(probe,/^  workflow_dispatch:/m);assert.doesNotMatch(probe,/^  (push|pull_request|schedule):/m);

@@ -2,7 +2,7 @@ import { deliveryEvents } from "./delivery-events.js";
 import { deliveryOrderLookup } from "./delivery-source-orders.js";
 import { neonApi } from "./neon-api.js";
 import { Client } from "pg";
-import { assertNeonConnectionTarget } from "./neon-host.js";
+import { databaseTarget } from "./database-target.js";
 import { verifiedNeonSubject } from "./neon-auth.js";
 
 // Neon-only API. Database credentials stay in Worker secrets.
@@ -17,15 +17,12 @@ function allowedOrigin(origin, env) {
   return origins.includes(origin) ? origin : null;
 }
 
-async function withDb(env, callback, request = null) {
-  const connectionString = env.HYPERDRIVE?.connectionString || env.DATABASE_URL;
-  if (!connectionString) throw new Error("Database binding not configured");
-  if (!env.EXPECTED_NEON_HOST || !env.EXPECTED_NEON_ROLE) throw new Error("Expected isolated QA database target is not configured");
-  assertNeonConnectionTarget(connectionString, env.EXPECTED_NEON_HOST, env.EXPECTED_NEON_ROLE);
+async function withDb(env, callback, request = null, bridge = false) {
+  const connectionString = databaseTarget(env,bridge);
   const client = new Client({ connectionString, connectionTimeoutMillis: 5000 });
   try {
     await client.connect();
-    const subject = request ? await verifiedNeonSubject(request, env) : null;
+    const subject = !bridge && request ? await verifiedNeonSubject(request, env) : null;
     await client.query("SELECT set_config('app.current_subject', $1, false)", [subject || ""]);
     return await callback(client);
   }
@@ -80,8 +77,8 @@ export default {
     }
     if (request.method === "GET" && path === "/health") return json({ status: "ok", service: "cake-connect-api", database: "not_checked" }, 200, headers);
 
-    if(path === "/internal/delivery/events") return deliveryEvents(request, env, withDb);
-    if(path.startsWith("/internal/delivery/orders/")) return deliveryOrderLookup(request, env, withDb);
+    if(path === "/internal/delivery/events") return deliveryEvents(request, env, (environment,fn)=>withDb(environment,fn,null,true));
+    if(path.startsWith("/internal/delivery/orders/")) return deliveryOrderLookup(request, env, (environment,fn)=>withDb(environment,fn,null,true));
     if (!path.startsWith("/api/")) return json({ error: "Not found" }, 404, headers);
     try {
       const response = await neonApi(request, env, (environment, callback) => withDb(environment, callback, request));
