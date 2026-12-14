@@ -22,3 +22,9 @@ Updated 14 December 2026. Application evidence below is pinned to `d75984016276a
 3. Leave the private-only owner APK guard in place. Use an approved private signing route and preserve the existing key and staging package ID. Perform isolated TEST fulfillment and physical acceptance after hosted auth and signing pass.
 
 Inspect managed cloud connectivity and credential metadata again if settings change. An HTTP 403 from the repository Secrets API prevents metadata readback. Use guarded CI or permitted management-plane checks to distinguish credential absence from authorization and network denial. Record only sanitized outcomes and exact source/run IDs. Do not expose secret values, change production or bypass distribution guards.
+
+## Final blocker sprint
+
+Fixed concurrent checkout submissions and preserved the idempotency key on a failed confirmation. The regression reproduced the enabled submit control before the fix, then passed with all 14 browser cases, the root checks and a build. The read-only credential job now emits safe annotations. The existing private Android guard is unchanged.
+
+[UI control inventory](UI-CONTROLS.tsv) lists source declarations and bindings, with file and line references. It includes legacy markup and dynamic control factories. Counts are source entries, not executed actions. Use the existing browser suites and controlled device checks for runtime role coverage.

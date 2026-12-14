@@ -28,7 +28,14 @@ jobs:
           import { readFileSync } from 'node:fs';
           import pg from 'pg';
           import { assertNeonConnectionTarget } from './src/neon-host.js';
-          const fail = message => { console.error('BLOCKED: ' + message); process.exit(1); };
+          const fail = message => {
+            const diagnostic = 'BLOCKED: ' + message;
+            console.error(diagnostic);
+            if (process.env.GITHUB_ACTIONS === 'true') {
+              console.error('::error title=Private QA role and token connectivity::' + diagnostic);
+            }
+            process.exit(1);
+          };
           const cfg=JSON.parse(readFileSync('wrangler.jsonc','utf8'));
           if(cfg.workers_dev!==false || cfg.preview_urls!==false) fail('QA public Worker routes are not disabled.');
           if(!process.env.NEON_DATABASE_URL) fail('NEON_DATABASE_URL repository secret is not available.');
