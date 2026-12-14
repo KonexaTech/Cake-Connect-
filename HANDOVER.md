@@ -11,6 +11,8 @@ Updated 14 December 2026. Application evidence below is pinned to `d75984016276a
 - Local frontend/root checks passed 59 tests and the build. The same 13 browser scenarios passed at both 390px and 1280px. Install Worker dependencies before the root checks, which import Worker modules.
 - A fresh [read-only QA probe](https://github.com/KonexaTech/Cake-Connect-/actions/runs/49299877132/job/151689067839) failed at the restricted Neon role and Cloudflare token check. The detailed log is blocked by the managed proxy.
 
+- The handover branch repairs the private owner APK workflow. It installs the existing Capacitor 7.6.9 wrapper lockfile with npm ci, audits the full wrapper and verifies the packaged staging URL and approved Cloudflare Access host. The repository privacy and owner-signing guards remain in place. Worker/frontend checks reported 60 passes after the repair, five focused wrapper/signing tests passed, and the isolated Capacitor generation and sync matched the configured private route. Gradle signing and private artifact delivery remain pending an eligible private job.
+
 **Physical-device readiness remains open.** Existing UI automation covers representative journeys. An exhaustive action-by-action audit across all roles and viewports is still pending. Treat build, local fixture, hosted and physical evidence as separate checks.
 
 ## Exact continuation
