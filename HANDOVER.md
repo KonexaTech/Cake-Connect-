@@ -7,6 +7,10 @@ Updated 14 December 2026. Application evidence below is pinned to `d75984016276a
 - [Frontend CI](https://github.com/KonexaTech/Cake-Connect-/actions/runs/47784498580) and [marketplace checks](https://github.com/KonexaTech/Cake-Connect-/actions/runs/47784498574) passed on the selected source.
 - The reviewed staging Android workflow requires a private repository and existing owner signing settings. The repository currently reports public visibility. No owner-signed private APK or current hosted role acceptance was verified.
 
+- The handover branch updates the Worker toolchain to Wrangler 4.171.0 with ws 8.23.1, resolving GHSA-37g9-w4hg-h9qr. Frozen install, zero-finding audit, Worker dry run and 30 Worker tests passed.
+- Local frontend/root checks passed 59 tests and the build. The same 13 browser scenarios passed at both 390px and 1280px. Install Worker dependencies before the root checks, which import Worker modules.
+- A fresh [read-only QA probe](https://github.com/KonexaTech/Cake-Connect-/actions/runs/49299877132/job/151689067839) failed at the restricted Neon role and Cloudflare token check. The detailed log is blocked by the managed proxy.
+
 **Physical-device readiness remains open.** Existing UI automation covers representative journeys. An exhaustive action-by-action audit across all roles and viewports is still pending. Treat build, local fixture, hosted and physical evidence as separate checks.
 
 ## Exact continuation
