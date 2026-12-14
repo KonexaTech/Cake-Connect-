@@ -46,3 +46,5 @@ The [read-only QA probe](https://github.com/KonexaTech/Cake-Connect-/actions/run
 - **Dependency audit.** Fresh npm audit reports found zero vulnerabilities across this repository’s root, Worker and Android wrapper lockfiles that are present.
 
 Before promoting this handover branch, review the intended deployment ref, rerun the protected acceptance workflow once its configuration is correct and compare the installed APK's signer and version with the new candidate. Use the existing [five-app physical device checklist](https://github.com/KonexaTech/Konexa-Delivery/blob/a2256ca7f9d8728b86f6705b12e39a3d999c13a9/PHYSICAL-DEVICE-TESTING.md).
+
+[Exact-source marketplace CI](https://github.com/KonexaTech/Cake-Connect-/actions/runs/49310984770) completed its frontend, Worker, Chromium, dependency audit and isolated QA build checks on commit 1b53971751a9.
