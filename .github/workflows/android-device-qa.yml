@@ -58,14 +58,14 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/device-wrapper/www"
           cd "$RUNNER_TEMP/device-wrapper"
-          cat > package.json <<'JSON'
-          {"name":"device-qa","version":"1.0.0","private":true,"dependencies":{"@capacitor/core":"7.4.3","@capacitor/android":"7.4.3"},"devDependencies":{"@capacitor/cli":"7.4.3"}}
-          JSON
+          cp "$GITHUB_WORKSPACE/android-staging/package.json" package.json
+          cp "$GITHUB_WORKSPACE/android-staging/package-lock.json" package-lock.json
           cat > capacitor.config.json <<'JSON'
-          {"appId":"za.co.cakeconnect.staging","appName":"Cake Connect","webDir":"www","server":{"androidScheme":"https","url":"https://cake-connect-neon-staging.pages.dev/neon-customer.html"}}
+          {"appId":"za.co.cakeconnect.staging","appName":"Cake Connect","webDir":"www","server":{"androidScheme":"https","url":"https://cake-connect-neon-staging.pages.dev/neon-customer.html","allowNavigation":["siboniisozulu.cloudflareaccess.com"]}}
           JSON
           printf '%s' '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>Private staging requires a network connection. No offline orders are accepted.</body></html>' > www/index.html
-          npm install --ignore-scripts --no-audit --no-fund
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm audit --audit-level=high
           npx --no-install cap add android
           npx --no-install cap sync android
           cd android
@@ -99,7 +99,7 @@ jobs:
           grep -q "sdkVersion:'26'" device-artifact/package.txt
           # Verify the actual APK's launcher image matches the rendered repository artwork.
           /usr/bin/python3 - "$APK" device-artifact/package.txt "$RUNNER_TEMP/device-wrapper/android/app/src/main/res/drawable-nodpi/konexa_brand_launcher.png" <<'PY'
-          import io, re, sys, zipfile, hashlib
+          import io, json, re, sys, zipfile, hashlib
           from PIL import Image, ImageChops
           apk, badging, expected = sys.argv[1:]
           text = open(badging).read()
@@ -108,6 +108,13 @@ jobs:
               raise SystemExit("APK launcher resource not found")
           source = Image.open(expected).convert("RGBA")
           with zipfile.ZipFile(apk) as archive:
+              config = json.loads(archive.read("assets/capacitor.config.json"))
+              if config.get("appId") != "za.co.cakeconnect.staging" or config.get("server") != {
+                  "androidScheme": "https",
+                  "url": "https://cake-connect-neon-staging.pages.dev/neon-customer.html",
+                  "allowNavigation": ["siboniisozulu.cloudflareaccess.com"],
+              }:
+                  raise SystemExit("APK changed the private staging identity or Access navigation")
               for path in sorted(paths):
                   actual = Image.open(io.BytesIO(archive.read(path))).convert("RGBA")
                   assert actual.size == source.size, (path, actual.size, source.size)

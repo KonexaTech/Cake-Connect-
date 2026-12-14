@@ -19,3 +19,21 @@ test('diagnostic Cake wrapper pins private routing, source and identity without 
   assert.throws(()=>finalize(join(root,'android'),12),/identity/);
  }finally{rmSync(root,{recursive:true,force:true});}
 });
+
+test('owner-signed Cake wrapper uses the reviewed lockfile and exact private Access route', () => {
+  const workflow = readFileSync('.github/workflows/android-device-qa.yml', 'utf8');
+  const wrapper = workflow.split('- name: Generate isolated Android wrapper')[1]
+    .split('- name: Verify APK identity, signature and provenance')[0];
+  assert.match(workflow, /if: github\.event\.repository\.private == true/);
+  assert.match(wrapper, /android-staging\/package-lock\.json/);
+  assert.match(wrapper, /npm ci --ignore-scripts/);
+  assert.match(wrapper, /npm audit --audit-level=high/);
+  const config = JSON.parse(wrapper.match(/cat > capacitor\.config\.json <<'JSON'\n\s*(\{[^\n]+\})/)[1]);
+  assert.equal(config.appId, 'za.co.cakeconnect.staging');
+  assert.deepEqual(config.server, {
+    androidScheme: 'https',
+    url: 'https://cake-connect-neon-staging.pages.dev/neon-customer.html',
+    allowNavigation: ['siboniisozulu.cloudflareaccess.com'],
+  });
+  assert.match(workflow, /archive\.read\("assets\/capacitor\.config\.json"\)/);
+});
